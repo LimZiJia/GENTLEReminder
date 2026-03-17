@@ -1,0 +1,63 @@
+package com.example.gentlereminder
+
+import android.app.KeyguardManager
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import com.example.gentlereminder.ui.Reminder
+import com.example.gentlereminder.ui.ReminderMode
+import com.example.gentlereminder.ui.theme.GENTLEReminderTheme
+
+class ReminderActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Wake the screen and dismiss keyguard
+        turnScreenOnAndKeyguardOff()
+
+        // Extract data that was passed from the Receiver
+        val id = intent.getIntExtra("EXTRA_REMINDER_ID", 0)
+        val name = intent.getStringExtra("EXTRA_REMINDER_NAME") ?: ""
+        val desc = intent.getStringExtra("EXTRA_REMINDER_DESC") ?: ""
+        val modeStr = intent.getStringExtra("EXTRA_REMINDER_MODE") ?: "NORMAL"
+        val mode = try { ReminderMode.valueOf(modeStr) } catch(e: Exception) { ReminderMode.NORMAL }
+
+        // Reconstruct Reconstruct object (simplified)
+        val reminder = Reminder(id, name, desc, "", "", mode)
+
+        setContent {
+            GENTLEReminderTheme {
+                ReminderScreen(
+                    reminder = reminder,
+                    onDismiss = {
+                        // Close this activity and removing the notification
+                        finish()
+                    }
+                )
+            }
+        }
+    }
+
+    private fun turnScreenOnAndKeyguardOff() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+
+        // Ensure Keyguard is dismissed if insecure
+        val keyguardManager = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            keyguardManager.requestDismissKeyguard(this, null)
+        }
+    }
+}

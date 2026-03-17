@@ -1,10 +1,5 @@
-package com.example.gentlereminder.ui
+package com.example.gentlereminder
 
-import androidx.compose.animation.animateColor
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -12,7 +7,6 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,8 +43,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.gentlereminder.R
+import com.example.gentlereminder.ui.Reminder
+import com.example.gentlereminder.ui.ReminderMode
 import com.example.gentlereminder.ui.theme.GENTLEReminderTheme
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @Composable
@@ -59,17 +57,14 @@ fun ReminderScreen(
 ) {
     val backgroundColor = when (reminder.mode) {
         ReminderMode.AGGRESSIVE -> {
-            val infiniteTransition = rememberInfiniteTransition(label = "flash")
-            val color by infiniteTransition.animateColor(
-                initialValue = Color(0xFFFF5252), // Red
-                targetValue = Color.Black,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(500),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "color"
-            )
-            color
+            var isRed by remember { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(500)
+                    isRed = !isRed
+                }
+            }
+            if (isRed) Color(0xFFFF5252) else Color.Black
         }
         ReminderMode.NORMAL -> Color(0xFF3A86FF) // Blue
         ReminderMode.GENTLE -> Color(0xFF66BB6A) // Green
@@ -123,14 +118,6 @@ fun ReminderScreen(
                         textAlign = TextAlign.Center
                     )
                 }
-
-                // Show due info if relevant
-                Text(
-                    text = "${reminder.day} at ${reminder.time}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
-                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -154,17 +141,27 @@ fun SwipeToDismissButton(
     val height = 64.dp
     val thumbSize = 56.dp
     val padding = 4.dp
+    val density = LocalDensity.current
 
-    BoxWithConstraints(
+    // Store the width of the container in pixels
+    var containerWidthPx by remember { mutableStateOf(0f) }
+
+    Box(
         modifier = modifier
             .background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(height / 2))
             .padding(padding)
+            .onSizeChanged { size ->
+                containerWidthPx = size.width.toFloat()
+            }
     ) {
-        val density = LocalDensity.current
-        val containerWidth = maxWidth
-
         var offsetX by remember { mutableStateOf(0f) }
-        val maxDragPx = with(density) { (containerWidth - thumbSize - (padding * 2)).toPx() }
+
+        // Calculate drag limit in pixels
+        val thumbSizePx = with(density) { thumbSize.toPx() }
+        val paddingPx = with(density) { (padding * 2).toPx() }
+
+        // Ensure maxDragPx is not negative if layout hasn't measured yet
+        val maxDragPx = (containerWidthPx - thumbSizePx - paddingPx).coerceAtLeast(0f)
 
         Box(
             modifier = Modifier
@@ -174,8 +171,11 @@ fun SwipeToDismissButton(
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { delta ->
-                        val newOffset = offsetX + delta
-                        offsetX = newOffset.coerceIn(0f, maxDragPx)
+                        // Only allow dragging if we have a valid width
+                        if (maxDragPx > 0) {
+                            val newOffset = offsetX + delta
+                            offsetX = newOffset.coerceIn(0f, maxDragPx)
+                        }
                     },
                     onDragStopped = {
                         if (offsetX > maxDragPx * 0.75f) {
@@ -199,6 +199,7 @@ fun SwipeToDismissButton(
         }
 
         // Hint Text placed behind the thumb
+        // Only show if we haven't dragged much
         if (offsetX < maxDragPx * 0.1f) {
             Box(
                 modifier = Modifier.fillMaxSize(),

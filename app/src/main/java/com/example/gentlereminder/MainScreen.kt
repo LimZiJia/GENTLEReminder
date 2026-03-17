@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.gentlereminder.alarm.AndroidAlarmScheduler
 import com.example.gentlereminder.data.ReminderRepository
 import com.example.gentlereminder.ui.EditScreen
 import com.example.gentlereminder.ui.FrontScreen
@@ -28,6 +29,7 @@ import java.time.format.DateTimeFormatter
 fun GENTLEReminderApp() {
     val context = LocalContext.current
     val repository = remember { ReminderRepository(context) }
+    val alarmScheduler = remember { AndroidAlarmScheduler(context) }
     val reminders by repository.reminders.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
@@ -82,19 +84,21 @@ fun GENTLEReminderApp() {
                         if (existingReminder != null) {
                             val index = newReminders.indexOf(existingReminder)
                             if (index != -1) {
-                                newReminders[index] = existingReminder.copy(
+                                val updatedReminder = existingReminder.copy(
                                     name = title,
                                     description = description,
                                     day = date,
                                     time = time,
                                     mode = mode
                                 )
+                                newReminders[index] = updatedReminder
+                                alarmScheduler.schedule(updatedReminder)
                             }
                         } else {
                             val newId = (newReminders.maxOfOrNull { it.id } ?: 0) + 1
-                            newReminders.add(
-                                Reminder(newId, title, description, date, time, mode)
-                            )
+                            val newReminder = Reminder(newId, title, description, date, time, mode)
+                            newReminders.add(newReminder)
+                            alarmScheduler.schedule(newReminder)
                         }
                         repository.saveReminders(newReminders)
                         navController.popBackStack()
@@ -106,6 +110,7 @@ fun GENTLEReminderApp() {
                             val currentList = reminders.toMutableList()
                             currentList.remove(existingReminder)
                             repository.saveReminders(currentList)
+                            alarmScheduler.cancel(existingReminder)
                         }
                         navController.popBackStack()
                     }
