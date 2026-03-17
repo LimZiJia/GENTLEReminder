@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.gentlereminder.R
 import com.example.gentlereminder.ReminderActivity
@@ -19,6 +20,8 @@ class ReminderReceiver : BroadcastReceiver() {
 
     @SuppressLint("MissingPermission")
     override fun onReceive(context: Context, intent: Intent) {
+        Log.e("ReminderReceiver", "Alarm received!")
+
         val id = intent.getIntExtra("EXTRA_REMINDER_ID", 0)
         val name = intent.getStringExtra("EXTRA_REMINDER_NAME") ?: "Reminder"
         val desc = intent.getStringExtra("EXTRA_REMINDER_DESC") ?: ""
@@ -41,7 +44,8 @@ class ReminderReceiver : BroadcastReceiver() {
         )
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "alarm_channel"
+        // Changed channel ID to apply new sound/vibration settings
+        val channelId = "alarm_channel_v2"
 
         // Create Channel (Required for O+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -51,14 +55,17 @@ class ReminderReceiver : BroadcastReceiver() {
                 NotificationManager.IMPORTANCE_HIGH // Crucial for Full Screen Intent
             ).apply {
                 description = "Channel for Gentle Reminder Alarms"
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
                 setSound(
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
+                    audioAttributes
                 )
                 enableVibration(true)
+                // Custom vibration pattern: Long vibration to be noticeable
+                vibrationPattern = longArrayOf(0, 1000, 500, 1000)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -71,15 +78,30 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentText(desc)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
+            // Use high priority vibration in the builder as well for older Android versions
+            .setVibrate(longArrayOf(0, 1000, 500, 1000))
+            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
             .setFullScreenIntent(fullScreenPendingIntent, true) // This triggers the activity to open immediately
             .build()
+
+        // Try to start activity directly (works if app is in foreground)
+        try {
+            fullScreenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            context.startActivity(fullScreenIntent)
+        } catch (e: Exception) {
+            Log.e("ReminderReceiver", "Could not start activity directly: ${e.message}")
+        }
 
         // Check permission if needed for Android 13+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         ) {
             notificationManager.notify(id, notificationBuilder)
+            Log.e("ReminderReceiver", "Notification posted for ID: $id")
+        } else {
+            Log.e("ReminderReceiver", "Cannot post notification: POST_NOTIFICATIONS permission missing")
         }
     }
 }

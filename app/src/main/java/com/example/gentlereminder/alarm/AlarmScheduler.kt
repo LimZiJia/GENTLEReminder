@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import com.example.gentlereminder.ui.Reminder
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -33,7 +34,10 @@ class AndroidAlarmScheduler(
 
             // Don't schedule past events, unless maybe they are very recent?
             // For now sticking to future only.
-            if(dateTime.isBefore(now)) return
+            if(dateTime.isBefore(now)) {
+                Log.w("AlarmScheduler", "Skipping past reminder: ${reminder.name} at $dateTimeString")
+                return
+            }
 
             val broadcastIntent = Intent(context, ReminderReceiver::class.java).apply {
                 putExtra("EXTRA_REMINDER_ID", reminder.id)
@@ -60,39 +64,25 @@ class AndroidAlarmScheduler(
             // Use setExactAndAllowWhileIdle for alarm-clock precision even in Doze mode
             val triggerTime = dateTime.atZone(ZoneId.systemDefault()).toEpochSecond() * 1000
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                     alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerTime,
-                        pendingIntent
-                    )
-                } else {
-                    // Fallback or just log, or request permission.
-                    // For now, try setting it anyway which might throw, so wrap in try catch
-                    try {
-                         alarmManager.setExactAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            triggerTime,
-                            pendingIntent
-                        )
-                    } catch (e: SecurityException) {
-                        e.printStackTrace()
-                    }
-                }
-            } else {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerTime,
-                    pendingIntent
-                )
-            }
+            Log.d("AlarmScheduler", "Scheduling alarm for: ${reminder.name} at $dateTime ($triggerTime ms)")
+            Log.e("AlarmScheduler", "SCHEDULING ALARM: ${reminder.name} at $dateTime")
+
+            // Use setAlarmClock for maximum reliability on Chinese ROMs (Oppo/OnePlus)
+            // ensuring it fires exactly at the top of the minute.
+            val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerTime, pendingIntent)
+            alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
+            Log.e("AlarmScheduler", "ALARM_SCHEDULING_SUCCESS (AlarmClock)")
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+            Log.e("AlarmScheduler", "SecurityException (Permission denied): ${e.message}")
         } catch (e: Exception) {
             e.printStackTrace()
+            Log.e("AlarmScheduler", "Error scheduling alarm: ${e.message}")
         }
     }
 
     override fun cancel(reminder: Reminder) {
+        Log.d("AlarmScheduler", "Canceling alarm for: ${reminder.name}")
         val intent = Intent(context, ReminderReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,

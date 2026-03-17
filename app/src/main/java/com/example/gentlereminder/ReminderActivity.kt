@@ -1,6 +1,8 @@
 package com.example.gentlereminder
 
 import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -27,12 +29,15 @@ class ReminderActivity : ComponentActivity() {
         // Reconstruct Reconstruct object (simplified)
         val reminder = Reminder(id, name, desc, "", "", mode)
 
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
         setContent {
             GENTLEReminderTheme {
                 ReminderScreen(
                     reminder = reminder,
                     onDismiss = {
                         // Close this activity and removing the notification
+                        notificationManager.cancel(id)
                         finish()
                     }
                 )

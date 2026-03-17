@@ -1,12 +1,28 @@
 package com.example.gentlereminder
 
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -18,6 +34,7 @@ import com.example.gentlereminder.ui.EditScreen
 import com.example.gentlereminder.ui.FrontScreen
 import com.example.gentlereminder.ui.Reminder
 import com.example.gentlereminder.ui.ReminderMode
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -34,30 +51,100 @@ fun GENTLEReminderApp() {
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
 
-    // Startup cleanup: remove past reminders
-    LaunchedEffect(Unit) {
-        val allReminders = repository.reminders.first()
-        val now = LocalDateTime.now()
-        val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-        val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted ->
+            if (!isGranted) {
+                Toast.makeText(context, "Notifications are needed for reminders to show", Toast.LENGTH_LONG).show()
+            }
+        }
+    )
 
-        val activeReminders = allReminders.filter {
-            try {
-                val d = LocalDate.parse(it.day, dateFormatter)
-                val t = LocalTime.parse(it.time, timeFormatter)
-                LocalDateTime.of(d, t).isAfter(now)
-            } catch (e: Exception) {
-                true // Keep if parsing fails
+    // Function to clean up past reminders
+    fun checkAndRemoveExpiredReminders() {
+        scope.launch {
+            val allReminders = repository.reminders.first()
+            val now = LocalDateTime.now()
+            val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+            val activeReminders = allReminders.filter {
+                try {
+                    val d = LocalDate.parse(it.day, dateFormatter)
+                    val t = LocalTime.parse(it.time, timeFormatter)
+                    // Keep the reminder until 1 minute has passed
+                    LocalDateTime.of(d, t).isAfter(now.minusMinutes(1))
+                } catch (e: Exception) {
+                    true // Keep if parsing fails
+                }
+            }
+
+            if (activeReminders.size != allReminders.size) {
+                Log.d("GENTLEReminder", "Removing expired reminders. Old size: ${allReminders.size}, New size: ${activeReminders.size}")
+                repository.saveReminders(activeReminders)
+            }
+        }
+    }
+
+    // Permission checks
+    LaunchedEffect(Unit) {
+        // 1. Notification Permission (Android 13+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val hasPermission = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (!hasPermission) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
 
-        if (activeReminders.size != allReminders.size) {
-            repository.saveReminders(activeReminders)
+        // 2. Exact Alarms (Android 12+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = context.getSystemService(AlarmManager::class.java)
+            if (!alarmManager.canScheduleExactAlarms()) {
+                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                context.startActivity(intent)
+                Toast.makeText(context, "Please allow 'Alarms & Reminders' permission", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        // 3. Display Over Other Apps (Android 10+) - Required for background activity starts
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${context.packageName}")
+            )
+            context.startActivity(intent)
+            Toast.makeText(context, "Please allow 'Display over other apps' to show full screen reminders", Toast.LENGTH_LONG).show()
         }
     }
 
     NavHost(navController = navController, startDestination = "front") {
         composable("front") {
+            // Check for expired reminders every time we visit the front screen
+            LaunchedEffect(Unit) {
+                while(true) {
+                    checkAndRemoveExpiredReminders()
+                    delay(60000) // Check every 1 minute
+                }
+            }
+
+            // Also re-check when returning from lifecycle changes (e.g. app backgrounded)
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        checkAndRemoveExpiredReminders()
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+
             FrontScreen(
                 reminders = reminders,
                 onAddClick = { navController.navigate("edit/-1") },

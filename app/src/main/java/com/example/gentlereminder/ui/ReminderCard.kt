@@ -51,7 +51,7 @@ fun ReminderCard(
     onEditClick: (Reminder) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cardColor = when (reminder.mode) {
+    val modeColor = when (reminder.mode) {
         ReminderMode.AGGRESSIVE -> Color(0xFFFF5252)
         ReminderMode.NORMAL -> Color(0xFF3A86FF)
         ReminderMode.GENTLE -> Color(0xFF66BB6A)
@@ -60,7 +60,7 @@ fun ReminderCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = cardColor
+            containerColor = Color(0xFF1C1C1C)
         )
     ) {
         Row(
@@ -75,7 +75,7 @@ fun ReminderCard(
                 text = reminder.name,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White,
+                color = modeColor,
                 modifier = Modifier.weight(1f)
             )
 
