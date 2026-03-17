@@ -35,7 +35,8 @@ data class Reminder(
     val description: String = "",
     val day: String,
     val time: String,
-    val mode: ReminderMode = ReminderMode.NORMAL
+    val mode: ReminderMode = ReminderMode.NORMAL,
+    val isCompleted: Boolean = false
 )
 
 @Serializable

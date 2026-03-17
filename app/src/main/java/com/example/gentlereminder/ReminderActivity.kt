@@ -3,6 +3,7 @@ package com.example.gentlereminder
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -36,8 +37,15 @@ class ReminderActivity : ComponentActivity() {
                 ReminderScreen(
                     reminder = reminder,
                     onDismiss = {
-                        // Close this activity and removing the notification
+                        // Mark as dismissed from alarm perspective, but it remains as a Task in the app
                         notificationManager.cancel(id)
+
+                        // Navigate to the main app to show the task
+                        val mainIntent = Intent(this, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            putExtra("reminderId", id)
+                        }
+                        startActivity(mainIntent)
                         finish()
                     }
                 )

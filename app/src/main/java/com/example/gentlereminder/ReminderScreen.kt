@@ -138,7 +138,8 @@ fun ReminderScreen(
 @Composable
 fun SwipeToDismissButton(
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    text: String = "Slide to dismiss"
 ) {
     val height = 64.dp
     val thumbSize = 56.dp
@@ -208,7 +209,7 @@ fun SwipeToDismissButton(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Slide to dismiss",
+                    text = text,
                     color = Color.White.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
