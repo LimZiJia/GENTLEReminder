@@ -155,6 +155,12 @@ fun FrontScreen(
                         }
 
                         activeTasks.forEach { task ->
+                            val taskColor = when (task.mode) {
+                                ReminderMode.AGGRESSIVE -> Color(0xFFFF5252)
+                                ReminderMode.NORMAL -> Color(0xFF3A86FF)
+                                ReminderMode.GENTLE -> Color(0xFF66BB6A)
+                            }
+
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -168,12 +174,13 @@ fun FrontScreen(
                                 Text(
                                     text = task.name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.White
+                                    color = taskColor,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = "Go to task",
-                                    tint = Color.Gray
+                                    tint = taskColor.copy(alpha = 0.7f)
                                 )
                             }
                         }
@@ -196,15 +203,64 @@ fun FrontScreen(
     }
 }
 
+
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun FrontScreenPreview() {
+private fun PreviewFrontScreenWithActiveTasks() {
     GENTLEReminderTheme {
         FrontScreen(
             reminders = listOf(
-                Reminder(1, "Buy groceries", "Milk, eggs", "Monday", "10:00 AM"),
-                Reminder(2, "Doctor appointment", "Checkup", "Wednesday", "2:30 PM"),
-                Reminder(3, "Team meeting", "Project updates", "Friday", "9:00 AM")
+                // Active Tasks (Past date, not completed)
+                Reminder(
+                    id = 1,
+                    name = "Missed Alarm",
+                    description = "Wake up!",
+                    day = "01/01/2024",
+                    time = "08:00",
+                    mode = ReminderMode.AGGRESSIVE
+                ),
+                Reminder(
+                    id = 2,
+                    name = "Submit Report",
+                    description = "End of day report",
+                    day = "01/01/2024",
+                    time = "17:00",
+                    mode = ReminderMode.NORMAL
+                ),
+                Reminder(
+                    id = 4,
+                    name = "Water Plants",
+                    description = "They look thirsty.",
+                    day = "01/01/2024",
+                    time = "10:00",
+                    mode = ReminderMode.GENTLE
+                ),
+
+                // Upcoming Reminders
+                Reminder(
+                    id = 3,
+                    name = "Future Event",
+                    description = "Planning",
+                    day = "01/01/2099",
+                    time = "12:00",
+                    mode = ReminderMode.GENTLE
+                ),
+                Reminder(
+                    id = 5,
+                    name = "Tax Deadline",
+                    description = "**Urgent** payment required.",
+                    day = "15/04/2099",
+                    time = "23:59",
+                    mode = ReminderMode.AGGRESSIVE
+                ),
+                Reminder(
+                    id = 6,
+                    name = "Grocery Run",
+                    description = "- Milk\n- Eggs\n- Bread",
+                    day = "02/01/2099",
+                    time = "18:00",
+                    mode = ReminderMode.NORMAL
+                )
             ),
             onAddClick = {},
             onEditClick = {},
