@@ -16,17 +16,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gentlereminder.ui.theme.GENTLEReminderTheme
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Reminder(
     val id: Int,
     val name: String,
+    val description: String = "",
     val day: String,
-    val time: String
+    val time: String,
+    val mode: ReminderMode = ReminderMode.NORMAL
 )
+
+@Serializable
+enum class ReminderMode {
+    AGGRESSIVE,
+    NORMAL,
+    GENTLE
+}
 
 @Composable
 fun ReminderCard(
@@ -34,10 +51,16 @@ fun ReminderCard(
     onEditClick: (Reminder) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardColor = when (reminder.mode) {
+        ReminderMode.AGGRESSIVE -> Color(0xFFFF5252)
+        ReminderMode.NORMAL -> Color(0xFF3A86FF)
+        ReminderMode.GENTLE -> Color(0xFF66BB6A)
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = cardColor
         )
     ) {
         Row(
@@ -50,9 +73,9 @@ fun ReminderCard(
             // Name on the left
             Text(
                 text = reminder.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.White,
                 modifier = Modifier.weight(1f)
             )
 
@@ -62,14 +85,14 @@ fun ReminderCard(
                 modifier = Modifier.padding(end = 8.dp)
             ) {
                 Text(
-                    text = reminder.day,
+                    text = getDisplayDate(reminder.day),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = Color.White.copy(alpha = 0.9f)
                 )
                 Text(
                     text = reminder.time,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = Color.White.copy(alpha = 0.7f)
                 )
             }
 
@@ -78,10 +101,30 @@ fun ReminderCard(
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit reminder",
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = Color.White
                 )
             }
         }
+    }
+}
+
+private fun getDisplayDate(dateString: String): String {
+    return try {
+        if (!dateString.matches(Regex("\\d{2}/\\d{2}/\\d{4}"))) return dateString
+
+        val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        val inputDate = LocalDate.parse(dateString, formatter)
+        val today = LocalDate.now()
+        val daysBetween = ChronoUnit.DAYS.between(today, inputDate)
+
+        when {
+            daysBetween == 0L -> "Today"
+            daysBetween == 1L -> "Tomorrow"
+            daysBetween in 2..6 -> inputDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+            else -> inputDate.format(DateTimeFormatter.ofPattern("dd/MM"))
+        }
+    } catch (e: Exception) {
+        dateString
     }
 }
 
@@ -93,8 +136,10 @@ private fun ReminderCardPreview() {
             reminder = Reminder(
                 id = 1,
                 name = "Buy groceries",
+                description = "Milk, Eggs, Bread",
                 day = "Monday",
-                time = "10:00 AM"
+                time = "10:00 AM",
+                mode = ReminderMode.NORMAL
             ),
             onEditClick = {}
         )
