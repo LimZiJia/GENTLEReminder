@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import com.example.gentlereminder.ui.Reminder
 import com.example.gentlereminder.ui.ReminderMode
 import com.example.gentlereminder.ui.theme.GENTLEReminderTheme
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownColor
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -111,11 +113,11 @@ fun ReminderScreen(
                 )
 
                 if (reminder.description.isNotBlank()) {
-                    Text(
-                        text = reminder.description,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White.copy(alpha = 0.9f),
-                        textAlign = TextAlign.Center
+                    // Using Markdown for rich text description
+                    Markdown(
+                        content = reminder.description,
+                        colors = markdownColor(text = Color.White.copy(alpha = 0.9f)),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

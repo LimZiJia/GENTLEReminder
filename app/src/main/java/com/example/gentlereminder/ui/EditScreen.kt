@@ -3,6 +3,7 @@ package com.example.gentlereminder.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,6 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownColor
 import java.util.Calendar
 
 
@@ -69,6 +74,7 @@ fun EditScreen(
     var time by remember { mutableStateOf(initialTime) }
     var selectedMode by remember { mutableStateOf(initialMode) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showMarkdownPreview by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val calendar = remember { Calendar.getInstance() }
 
@@ -209,17 +215,76 @@ fun EditScreen(
                     colors = darkTextFieldColors()
                 )
 
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                    label = { Text("Description", fontSize = 18.sp) },
-                    textStyle = TextStyle(fontSize = 20.sp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = darkTextFieldColors()
-                )
+                // Description with Markdown Preview Toggle
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Description",
+                            color = Color.White,
+                            fontSize = 16.sp
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Preview",
+                                color = if (showMarkdownPreview) Color(0xFF3A86FF) else Color.Gray,
+                                fontSize = 14.sp
+                            )
+                            Switch(
+                                checked = showMarkdownPreview,
+                                onCheckedChange = { showMarkdownPreview = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = Color(0xFF3A86FF),
+                                    uncheckedThumbColor = Color.Gray,
+                                    uncheckedTrackColor = Color(0xFF252525)
+                                )
+                            )
+                        }
+                    }
+
+                    if (showMarkdownPreview) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp)
+                                .background(Color(0xFF252525), RoundedCornerShape(16.dp))
+                                .padding(16.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            if (description.isBlank()) {
+                                Text(
+                                    text = "No description provided",
+                                    color = Color.Gray,
+                                    fontSize = 16.sp
+                                )
+                            } else {
+                                Markdown(
+                                    content = description,
+                                    colors = markdownColor(text = Color.White)
+                                )
+                            }
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp),
+                            placeholder = { Text("Description...", fontSize = 18.sp) },
+                            textStyle = TextStyle(fontSize = 20.sp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = darkTextFieldColors()
+                        )
+                    }
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -385,12 +450,12 @@ private fun ModeChip(
 private fun darkTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color.White,
-    focusedContainerColor = Color(0xFF151515),
-    unfocusedContainerColor = Color(0xFF151515),
+    focusedContainerColor = Color(0xFF252525), // Lightened from 0xFF151515
+    unfocusedContainerColor = Color(0xFF252525), // Lightened from 0xFF151515
     focusedBorderColor = Color(0xFF3A86FF),
-    unfocusedBorderColor = Color(0xFF3A3A3A),
+    unfocusedBorderColor = Color(0xFF4A4A4A), // Lightened from 0xFF3A3A3A
     focusedLabelColor = Color(0xFFBDBDBD),
-    unfocusedLabelColor = Color(0xFF8E8E8E),
+    unfocusedLabelColor = Color(0xFFAAAAAA),
     cursorColor = Color.White
 )
 
