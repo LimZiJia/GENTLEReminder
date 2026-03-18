@@ -44,8 +44,8 @@ class ReminderReceiver : BroadcastReceiver() {
         )
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // Changed channel ID to apply new sound/vibration settings
-        val channelId = "alarm_channel_v2"
+        // Changed channel ID to silent, as sound/vibe is handled by the Activity
+        val channelId = "alarm_channel_silent"
 
         // Create Channel (Required for O+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -55,17 +55,8 @@ class ReminderReceiver : BroadcastReceiver() {
                 NotificationManager.IMPORTANCE_HIGH // Crucial for Full Screen Intent
             ).apply {
                 description = "Channel for Gentle Reminder Alarms"
-                val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                setSound(
-                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                    audioAttributes
-                )
-                enableVibration(true)
-                // Custom vibration pattern: Long vibration to be noticeable
-                vibrationPattern = longArrayOf(0, 1000, 500, 1000)
+                setSound(null, null)
+                enableVibration(false)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -80,9 +71,8 @@ class ReminderReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
-            // Use high priority vibration in the builder as well for older Android versions
-            .setVibrate(longArrayOf(0, 1000, 500, 1000))
-            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+            .setSound(null)
+            .setVibrate(longArrayOf(0))
             .setFullScreenIntent(fullScreenPendingIntent, true) // This triggers the activity to open immediately
             .build()
 

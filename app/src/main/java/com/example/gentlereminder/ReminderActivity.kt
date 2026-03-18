@@ -14,11 +14,16 @@ import com.example.gentlereminder.ui.ReminderMode
 import com.example.gentlereminder.ui.theme.GENTLEReminderTheme
 
 class ReminderActivity : ComponentActivity() {
+
+    private lateinit var alarmManagerHelper: AlarmManagerHelper
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Wake the screen and dismiss keyguard
         turnScreenOnAndKeyguardOff()
+
+        alarmManagerHelper = AlarmManagerHelper(this)
 
         // Extract data that was passed from the Receiver
         val id = intent.getIntExtra("EXTRA_REMINDER_ID", 0)
@@ -26,6 +31,9 @@ class ReminderActivity : ComponentActivity() {
         val desc = intent.getStringExtra("EXTRA_REMINDER_DESC") ?: ""
         val modeStr = intent.getStringExtra("EXTRA_REMINDER_MODE") ?: "NORMAL"
         val mode = try { ReminderMode.valueOf(modeStr) } catch(e: Exception) { ReminderMode.NORMAL }
+
+        // Start the alarm based on mode
+        alarmManagerHelper.startAlarm(mode)
 
         // Reconstruct Reconstruct object (simplified)
         val reminder = Reminder(id, name, desc, "", "", mode)
@@ -37,6 +45,9 @@ class ReminderActivity : ComponentActivity() {
                 ReminderScreen(
                     reminder = reminder,
                     onDismiss = {
+                        // Stop the alarm sound and vibration
+                        alarmManagerHelper.stopAlarm()
+
                         // Mark as dismissed from alarm perspective, but it remains as a Task in the app
                         notificationManager.cancel(id)
 
@@ -50,6 +61,20 @@ class ReminderActivity : ComponentActivity() {
                     }
                 )
             }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::alarmManagerHelper.isInitialized) {
+            alarmManagerHelper.stopAlarm()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (::alarmManagerHelper.isInitialized) {
+            alarmManagerHelper.stopAlarm()
         }
     }
 
