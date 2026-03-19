@@ -62,7 +62,7 @@ fun ReminderScreen(
             var isRed by remember { mutableStateOf(true) }
             LaunchedEffect(Unit) {
                 while (true) {
-                    delay(500)
+                    delay(930)
                     isRed = !isRed
                 }
             }

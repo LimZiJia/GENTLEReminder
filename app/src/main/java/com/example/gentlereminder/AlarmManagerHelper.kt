@@ -73,7 +73,7 @@ class AlarmManagerHelper(private val context: Context) {
         }
 
         // Vibration: Aggressive, syncs with 0.5s flashes
-        val pattern = longArrayOf(50, 250, 270)
+        val pattern = longArrayOf(50, 395, 547)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             vibrator.vibrate(VibrationEffect.createWaveform(pattern, 1))
         } else {
