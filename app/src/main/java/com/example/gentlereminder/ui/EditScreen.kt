@@ -174,13 +174,46 @@ fun EditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Edit Reminder",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+                IconButton(onClick = { showDeleteDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete Reminder",
+                        tint = Color.Red
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(28.dp)
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 60.dp),
+                label = { Text("Title", fontSize = 16.sp) },
+                textStyle = TextStyle(fontSize = 18.sp),
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = darkTextFieldColors()
+            )
+
+            // Description with Markdown Preview Toggle
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -188,213 +221,177 @@ fun EditScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Edit Reminder",
-                        style = MaterialTheme.typography.headlineLarge,
+                        text = "Description",
                         color = Color.White,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    IconButton(onClick = { showDeleteDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Reminder",
-                            tint = Color.Red
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 70.dp),
-                    label = { Text("Title", fontSize = 18.sp) },
-                    textStyle = TextStyle(fontSize = 20.sp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = darkTextFieldColors()
-                )
-
-                // Description with Markdown Preview Toggle
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Description",
-                            color = Color.White,
-                            fontSize = 16.sp
+                            text = "Preview",
+                            color = if (showMarkdownPreview) Color(0xFF3A86FF) else Color.Gray,
+                            fontSize = 14.sp
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Switch(
+                            checked = showMarkdownPreview,
+                            onCheckedChange = { showMarkdownPreview = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF3A86FF),
+                                uncheckedThumbColor = Color.Gray,
+                                uncheckedTrackColor = Color(0xFF252525)
+                            )
+                        )
+                    }
+                }
+
+                if (showMarkdownPreview) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .background(Color(0xFF252525), RoundedCornerShape(16.dp))
+                            .padding(16.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        if (description.isBlank()) {
                             Text(
-                                text = "Preview",
-                                color = if (showMarkdownPreview) Color(0xFF3A86FF) else Color.Gray,
-                                fontSize = 14.sp
+                                text = "No description provided",
+                                color = Color.Gray,
+                                fontSize = 16.sp
                             )
-                            Switch(
-                                checked = showMarkdownPreview,
-                                onCheckedChange = { showMarkdownPreview = it },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF3A86FF),
-                                    uncheckedThumbColor = Color.Gray,
-                                    uncheckedTrackColor = Color(0xFF252525)
-                                )
+                        } else {
+                            Markdown(
+                                content = description,
+                                colors = markdownColor(text = Color.White)
                             )
                         }
                     }
-
-                    if (showMarkdownPreview) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(300.dp)
-                                .background(Color(0xFF252525), RoundedCornerShape(16.dp))
-                                .padding(16.dp)
-                                .verticalScroll(rememberScrollState())
-                        ) {
-                            if (description.isBlank()) {
-                                Text(
-                                    text = "No description provided",
-                                    color = Color.Gray,
-                                    fontSize = 16.sp
-                                )
-                            } else {
-                                Markdown(
-                                    content = description,
-                                    colors = markdownColor(text = Color.White)
-                                )
-                            }
-                        }
-                    } else {
-                        OutlinedTextField(
-                            value = description,
-                            onValueChange = { description = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(300.dp),
-                            placeholder = { Text("Description...", fontSize = 18.sp) },
-                            textStyle = TextStyle(fontSize = 20.sp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = darkTextFieldColors()
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Clickable date field that uses Android's default DatePickerDialog.
-                    Box(
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        OutlinedTextField(
-                            value = date,
-                            onValueChange = {},
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 70.dp),
-                            label = { Text("Date", fontSize = 18.sp) },
-                            placeholder = { Text("DD/MM/YYYY", fontSize = 16.sp) },
-                            textStyle = TextStyle(fontSize = 18.sp),
-                            singleLine = true,
-                            readOnly = true,
-                            enabled = false,
-                            shape = RoundedCornerShape(16.dp),
-                            colors = darkTextFieldColors()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .defaultMinSize(minHeight = 70.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = openDatePicker
-                                )
-                        )
-                    }
-
-                    // Clickable time field that uses Android's default TimePickerDialog.
-                    Box(
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        OutlinedTextField(
-                            value = time,
-                            onValueChange = {},
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 70.dp),
-                            label = { Text("Time", fontSize = 18.sp) },
-                            placeholder = { Text("HH:MM", fontSize = 16.sp) },
-                            textStyle = TextStyle(fontSize = 18.sp),
-                            singleLine = true,
-                            readOnly = true,
-                            enabled = false,
-                            shape = RoundedCornerShape(16.dp),
-                            colors = darkTextFieldColors()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .defaultMinSize(minHeight = 70.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = openTimePicker
-                                )
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Mode",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ModeChip(
-                        text = "Aggressive",
-                        selected = selectedMode == ReminderMode.AGGRESSIVE,
-                        onClick = { selectedMode = ReminderMode.AGGRESSIVE },
-                        modifier = Modifier.weight(1f),
-                        selectedColor = Color(0xFFFF5252) // Red
-                    )
-                    ModeChip(
-                        text = "Normal",
-                        selected = selectedMode == ReminderMode.NORMAL,
-                        onClick = { selectedMode = ReminderMode.NORMAL },
-                        modifier = Modifier.weight(1f),
-                        selectedColor = Color(0xFF3A86FF) // Blue
-                    )
-                    ModeChip(
-                        text = "Gentle",
-                        selected = selectedMode == ReminderMode.GENTLE,
-                        onClick = { selectedMode = ReminderMode.GENTLE },
-                        modifier = Modifier.weight(1f),
-                        selectedColor = Color(0xFF66BB6A) // Green
+                } else {
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        placeholder = { Text("Description...", fontSize = 16.sp) },
+                        textStyle = TextStyle(fontSize = 18.sp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = darkTextFieldColors()
                     )
                 }
             }
 
-            // Button docked at the bottom
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Clickable date field that uses Android's default DatePickerDialog.
+                Box(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = date,
+                        onValueChange = {},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 60.dp),
+                        label = { Text("Date", fontSize = 16.sp) },
+                        placeholder = { Text("DD/MM/YYYY", fontSize = 16.sp) },
+                        textStyle = TextStyle(fontSize = 16.sp),
+                        singleLine = true,
+                        readOnly = true,
+                        enabled = false,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = darkTextFieldColors()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .defaultMinSize(minHeight = 60.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = openDatePicker
+                            )
+                    )
+                }
+
+                // Clickable time field that uses Android's default TimePickerDialog.
+                Box(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = time,
+                        onValueChange = {},
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 60.dp),
+                        label = { Text("Time", fontSize = 16.sp) },
+                        placeholder = { Text("HH:MM", fontSize = 16.sp) },
+                        textStyle = TextStyle(fontSize = 16.sp),
+                        singleLine = true,
+                        readOnly = true,
+                        enabled = false,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = darkTextFieldColors()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .defaultMinSize(minHeight = 60.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = openTimePicker
+                            )
+                    )
+                }
+            }
+
+            Text(
+                text = "Mode",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ModeChip(
+                    text = "Aggressive",
+                    selected = selectedMode == ReminderMode.AGGRESSIVE,
+                    onClick = { selectedMode = ReminderMode.AGGRESSIVE },
+                    modifier = Modifier.weight(1f),
+                    selectedColor = Color(0xFFFF5252) // Red
+                )
+                ModeChip(
+                    text = "Normal",
+                    selected = selectedMode == ReminderMode.NORMAL,
+                    onClick = { selectedMode = ReminderMode.NORMAL },
+                    modifier = Modifier.weight(1f),
+                    selectedColor = Color(0xFF3A86FF) // Blue
+                )
+                ModeChip(
+                    text = "Gentle",
+                    selected = selectedMode == ReminderMode.GENTLE,
+                    onClick = { selectedMode = ReminderMode.GENTLE },
+                    modifier = Modifier.weight(1f),
+                    selectedColor = Color(0xFF66BB6A) // Green
+                )
+            }
+
+            // Button docked at the bottom of the scrollable content
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
             ) {
                 Button(
                     onClick = {
