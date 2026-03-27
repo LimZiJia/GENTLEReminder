@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,8 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,16 +68,21 @@ fun EditScreen(
     initialDate: String = "",
     initialTime: String = "",
     initialMode: ReminderMode = ReminderMode.NORMAL,
+    templates: List<String> = emptyList(),
+    onSaveTemplate: (String) -> Unit = {},
+    onDeleteTemplate: (String) -> Unit = {},
     onSaveClick: (title: String, description: String, date: String, time: String, mode: ReminderMode) -> Unit = { _, _, _, _, _ -> },
     onDeleteClick: () -> Unit = {}
 ) {
     var title by remember { mutableStateOf(initialTitle) }
-    var description by remember { mutableStateOf(initialDescription) }
+    var description by remember { mutableStateOf(TextFieldValue(initialDescription)) }
     var date by remember { mutableStateOf(initialDate) }
     var time by remember { mutableStateOf(initialTime) }
     var selectedMode by remember { mutableStateOf(initialMode) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showMarkdownPreview by remember { mutableStateOf(false) }
+    var showTemplatesSheet by remember { mutableStateOf(false) }
+    var showTimerDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val calendar = remember { Calendar.getInstance() }
 
@@ -165,6 +173,180 @@ fun EditScreen(
         )
     }
 
+    if (showTemplatesSheet) {
+        AlertDialog(
+            onDismissRequest = { showTemplatesSheet = false },
+            title = { Text("Templates") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (description.text.isNotBlank()) {
+                                onSaveTemplate(description.text)
+                            } else {
+                                Toast.makeText(context, "Description is empty", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A86FF))
+                    ) {
+                        Text("Save current description as template")
+                    }
+
+                    if (templates.isEmpty()) {
+                        Text("No templates saved.", color = Color.Gray, modifier = Modifier.padding(top = 16.dp))
+                    } else {
+                        templates.forEach { template ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF252525), RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        description = TextFieldValue(template, TextRange(template.length))
+                                        showTemplatesSheet = false
+                                        Toast.makeText(context, "Template loaded", Toast.LENGTH_SHORT).show()
+                                    }
+                                    .padding(8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (template.length > 50) template.take(47) + "..." else template,
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(onClick = { onDeleteTemplate(template) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Delete Template", tint = Color.Red)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTemplatesSheet = false }) {
+                    Text("Close")
+                }
+            },
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White
+        )
+    }
+
+    if (showTimerDialog) {
+        var selectedHours by remember { mutableStateOf(0) }
+        var selectedMinutes by remember { mutableStateOf(15) }
+
+        AlertDialog(
+            onDismissRequest = { showTimerDialog = false },
+            title = { Text("Set Timer", color = Color.White) },
+            text = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Hours Column
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Hours", color = Color.Gray, modifier = Modifier.padding(bottom = 8.dp))
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            items(13) { h -> // 0 to 12
+                                val isSelected = h == selectedHours
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedHours = h }
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "$h h",
+                                        color = if (isSelected) Color(0xFF3A86FF) else Color.White,
+                                        fontSize = if (isSelected) 24.sp else 18.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Minutes Column
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Minutes", color = Color.Gray, modifier = Modifier.padding(bottom = 8.dp))
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            items(60) { m -> // 0 to 59
+                                val isSelected = m == selectedMinutes
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedMinutes = m }
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "$m m",
+                                        color = if (isSelected) Color(0xFF3A86FF) else Color.White,
+                                        fontSize = if (isSelected) 24.sp else 18.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (selectedHours == 0 && selectedMinutes == 0) {
+                            Toast.makeText(context, "Please select at least 1 minute", Toast.LENGTH_SHORT).show()
+                            return@TextButton
+                        }
+                        showTimerDialog = false
+
+                        val futureCalendar = Calendar.getInstance()
+                        futureCalendar.add(Calendar.HOUR_OF_DAY, selectedHours)
+                        futureCalendar.add(Calendar.MINUTE, selectedMinutes)
+
+                        calendar.timeInMillis = futureCalendar.timeInMillis
+                        date = "%02d/%02d/%04d".format(calendar.get(Calendar.DAY_OF_MONTH), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.YEAR))
+                        time = "%02d:%02d".format(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE))
+                    }
+                ) {
+                    Text("Set", color = Color(0xFF3A86FF))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimerDialog = false }) {
+                    Text("Cancel", color = Color.Gray)
+                }
+            },
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White
+        )
+    }
+
     Surface(
         modifier = modifier
             .fillMaxSize(),
@@ -230,6 +412,12 @@ fun EditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        TextButton(
+                            onClick = { showTemplatesSheet = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Text("Templates", color = Color(0xFF3A86FF))
+                        }
                         Text(
                             text = "Preview",
                             color = if (showMarkdownPreview) Color(0xFF3A86FF) else Color.Gray,
@@ -257,7 +445,7 @@ fun EditScreen(
                             .padding(16.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
-                        if (description.isBlank()) {
+                        if (description.text.isBlank()) {
                             Text(
                                 text = "No description provided",
                                 color = Color.Gray,
@@ -265,7 +453,7 @@ fun EditScreen(
                             )
                         } else {
                             Markdown(
-                                content = description,
+                                content = description.text,
                                 colors = markdownColor(text = Color.White)
                             )
                         }
@@ -273,7 +461,40 @@ fun EditScreen(
                 } else {
                     OutlinedTextField(
                         value = description,
-                        onValueChange = { description = it },
+                        onValueChange = { newDesc ->
+                            var newText = newDesc.text
+                            var newSelection = newDesc.selection
+                            // Simple auto-continuation for Markdown lists when a new line is added at the end
+                            if (newText.length == description.text.length + 1 && newText.endsWith("\n")) {
+                                val lines = description.text.split("\n")
+                                val lastLine = lines.lastOrNull() ?: ""
+
+                                val emptyBullet = Regex("^\\s*[-*+]\\s+$")
+                                val emptyNumber = Regex("^\\s*\\d+\\.\\s+$")
+
+                                if (lastLine.matches(emptyBullet) || lastLine.matches(emptyNumber)) {
+                                    // Remove the empty list item to stop continuing the list
+                                    newText = description.text.substring(0, description.text.length - lastLine.length) + "\n"
+                                    newSelection = TextRange(newText.length)
+                                } else {
+                                    val bulletMatch = Regex("^(\\s*[-*+]\\s+).*").matchEntire(lastLine)
+                                    val numberMatch = Regex("^(\\s*)(\\d+)\\.\\s+.*").matchEntire(lastLine)
+
+                                    if (numberMatch != null) {
+                                        val indent = numberMatch.groupValues[1]
+                                        val num = numberMatch.groupValues[2].toIntOrNull() ?: 0
+                                        val prefix = "$indent${num + 1}. "
+                                        newText += prefix
+                                        newSelection = TextRange(newText.length)
+                                    } else if (bulletMatch != null) {
+                                        val prefix = bulletMatch.groupValues[1]
+                                        newText += prefix
+                                        newSelection = TextRange(newText.length)
+                                    }
+                                }
+                            }
+                            description = newDesc.copy(text = newText, selection = newSelection)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -354,6 +575,18 @@ fun EditScreen(
                 }
             }
 
+            // Set by Timer button
+            Button(
+                onClick = { showTimerDialog = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF252525))
+            ) {
+                Text("Set by Timer", color = Color.White, fontSize = 16.sp)
+            }
+
             Text(
                 text = "Mode",
                 style = MaterialTheme.typography.titleLarge,
@@ -398,7 +631,7 @@ fun EditScreen(
                         if (date.isBlank() || time.isBlank()) {
                             Toast.makeText(context, "Please select both date and time", Toast.LENGTH_SHORT).show()
                         } else {
-                            onSaveClick(title, description, date, time, selectedMode)
+                            onSaveClick(title, description.text, date, time, selectedMode)
                         }
                     },
                     modifier = Modifier

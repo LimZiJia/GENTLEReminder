@@ -50,6 +50,7 @@ fun GENTLEReminderApp() {
     val repository = remember { ReminderRepository(context) }
     val alarmScheduler = remember { AndroidAlarmScheduler(context) }
     val reminders by repository.reminders.collectAsState(initial = emptyList())
+    val templates by repository.templates.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
 
@@ -224,6 +225,24 @@ fun GENTLEReminderApp() {
                 initialDate = existingReminder?.day ?: "",
                 initialTime = existingReminder?.time ?: "",
                 initialMode = existingReminder?.mode ?: ReminderMode.NORMAL,
+                templates = templates,
+                onSaveTemplate = { template ->
+                    scope.launch {
+                        val newTemplates = templates.toMutableList()
+                        if (!newTemplates.contains(template)) {
+                            newTemplates.add(template)
+                            repository.saveTemplates(newTemplates)
+                            Toast.makeText(context, "Template saved", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                onDeleteTemplate = { template ->
+                    scope.launch {
+                        val newTemplates = templates.toMutableList()
+                        newTemplates.remove(template)
+                        repository.saveTemplates(newTemplates)
+                    }
+                },
                 onSaveClick = { title, description, date, time, mode ->
                     scope.launch {
                         val newReminders = reminders.toMutableList()

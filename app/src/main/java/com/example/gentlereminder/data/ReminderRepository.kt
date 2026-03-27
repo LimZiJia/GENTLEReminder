@@ -14,6 +14,7 @@ val Context.dataStore by preferencesDataStore(name = "settings")
 
 class ReminderRepository(private val context: Context) {
     private val REMINDERS_KEY = stringPreferencesKey("reminders_json")
+    private val TEMPLATES_KEY = stringPreferencesKey("templates_json")
 
     val reminders: Flow<List<Reminder>> = context.dataStore.data
         .map { preferences ->
@@ -31,5 +32,21 @@ class ReminderRepository(private val context: Context) {
             preferences[REMINDERS_KEY] = jsonString
         }
     }
-}
 
+    val templates: Flow<List<String>> = context.dataStore.data
+        .map { preferences ->
+            val jsonString = preferences[TEMPLATES_KEY] ?: "[]"
+            try {
+                Json.decodeFromString(jsonString)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+
+    suspend fun saveTemplates(templates: List<String>) {
+        val jsonString = Json.encodeToString(templates)
+        context.dataStore.edit { preferences ->
+            preferences[TEMPLATES_KEY] = jsonString
+        }
+    }
+}
